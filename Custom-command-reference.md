@@ -3,6 +3,27 @@
 Now including Python.  
 Red Star ships with a Custom Command plugin that allows users to create their own commands that evaluate input and output text, using a custom lisp-based language - RSLisp.
 
+- [Basic syntax](#basic-syntax)
+- [Standard Environment](#standard-environment)
+  - [Default language constructs](#default-language-constructs)
+  - [Simple mathematical functions](#simple-mathematical-functions)
+  - [Simple logical functions](#simple-logical-functions)
+  - [Inbuilt functions](#inbuilt-functions)
+  - [Lists and iterators](#lists-and-iterators)
+  - [String methods](#string-methods)
+  - [Regexp functions](#regexp-functions)
+  - [Random functions](#random-functions)
+  - [Time functions](#time-functions)
+  - [Discord specific variables](#discord-specific-variables)
+  - [Math module functions](#math-module-functions)
+    - [Number-theroretic and representation functions](#number-theroretic-and-representation-functions)
+    - [Power and logarythmic functions](#power-and-logarythmic-functions)
+    - [Trigonometric functions](#trigonometric-functions)
+    - [Angular conversion](#angular-conversion)
+    - [Hyperbolic functions](#hyperbolic-functions)
+    - [Special functions](#special-functions)
+    - [Constants](#constants)
+
 Basic syntax
 ===
 
@@ -33,7 +54,7 @@ Standard Environment
 
 The following is a list of functions and variables available by default to every RSLisp custom command.
 
-Default language constructs:
+Default language constructs
 ---
 - `(pass)`  
 A non-operation. Can take any amount of arguments for comment purposes.  
@@ -75,7 +96,7 @@ Function to access the methods of underlying python objects. Similar to calling 
 - `(try body [except])`  
 A simple try-except function. Attempts evaluating **body**, returning text of exception or evaluating **except** if given.
 
-Simple mathematical functions:
+Simple mathematical functions
 ---
 - `(+ a b) (- a b) (* a b) (/ a b) (// a b) (% a b) (** a b)`  
 Do simple arythmetic on a and b.  
@@ -92,7 +113,7 @@ Rounds float **a** to the highest, nearest and lowest integer number respectivel
 Separates float **a** into it's fractional and integer parts.  
 For example, `(modf 5.5)` will evaluate to `(0.5, 5.0)`.
 
-Simple logical functions:
+Simple logical functions
 ---
 - Comparison operators:
   - `(> a b) (< a b) (>= a b) (<= a b) (== a b) (!= a b)`  
@@ -105,7 +126,7 @@ Operate on booleans and always return a boolean.
 `<>` stands for xor, exclusive or that returns `True` only if **a** *or* **b** is `True` but not both of them.  
 `and` and `or` can be replaced with `*` and `+` respectively.
 
-Inbuilt functions:
+Inbuilt functions
 ---
 - `(is a b)`  
 Returns `True` if **a** is the same object as **b**.
@@ -124,7 +145,7 @@ Attempt to convert **a** into an int or a float type.
 Varied checks for the nature of **a**.  
 Note: `(null? a)` is equal to `(== a (list))`.
 
-Lists and iterators:
+Lists and iterators
 ---
 - `(list a ... b) (l a ... b)`  
 Generates a list with all given elements, or an empty list if none are supplied.
@@ -184,7 +205,7 @@ Creates a python dict.
 **Iterable** must be a list of lists, formatted as `((key value) (key value))`, most easily obtained by calling `(zip keys values)` with **keys** and **values** being lists.  
 Keep in mind that while dict:index should still work, RSLisp does not support string indices in that format.
 
-String methods:
+String methods
 ---
 - `(str object) (str "method" string args)`  
 Gives access to python `str` class.  
@@ -484,4 +505,3 @@ To learn more about Tau, check out Vi Hart's video [Pi is (still) Wrong](https:/
 A floating-point positive infinity.
 - `nan`  
 A floating-point "not a number" value.
-
