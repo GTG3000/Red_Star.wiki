@@ -1,8 +1,24 @@
 RSLisp Custom Command quickstart guide.
 ===
 
-The custom commands module of Red Star allows it's users to create simple scripts for Red Star to run, the titular custom commands.
+The custom commands module of Red Star allows its users to create simple scripts for Red Star to run, the titular custom commands.
 This guide will introduce you to a few usecases of this module and hopefully allow you to begin using it by providing simple examples which explore different functions.
+
+- [RSLisp Custom Command quickstart guide.](#rslisp-custom-command-quickstart-guide)
+    - [0: Creating the custom command](#0-creating-the-custom-command)
+    - [1: "Hello world."](#1-hello-world)
+        - [The first and the easiest:](#the-first-and-the-easiest)
+        - [The second and the more demonstrative:](#the-second-and-the-more-demonstrative)
+        - [The third and the unreasonably convoluted:](#the-third-and-the-unreasonably-convoluted)
+    - [2: Randomness](#2-randomness)
+        - [Magic 8-ball](#magic-8-ball)
+        - [Hug command](#hug-command)
+    - [3: Text transformation](#3-text-transformation)
+        - [Transcoding](#transcoding)
+        - [Pig Latin](#pig-latin)
+        - [Sporkcase transformation](#sporkcase-transformation)
+            - [1: `(Map)`](#1-map)
+            - [2: `(reduce)`](#2-reduce)
 
 0: Creating the custom command
 ---
@@ -40,13 +56,13 @@ Similarly, there are `!editcc` and `!delcc` commands that use similar syntax.
 ---
 As is tradition, the first script to be made is the one that outputs a simple string.  
 This can be done in a few ways using RSLisp:
-## The first and the easiest:
+### The first and the easiest:
 ```
 !newcc helloworld Hello world.
 ```
 If called this way, the `!newcc` command will interpret the given string as what it is: a string.  
 If the script given to the command is not wrapped into `()` parenthesis, it will wrap it into `""` quotes, which will make the string evaluate as plain text.
-## The second and the more demonstrative:
+### The second and the more demonstrative:
 ```lisp
 (quote "Hello world.")
 ```
@@ -61,7 +77,7 @@ Will evaluate to a list containing a string `"+"` and numbers `1` and `2`, simil
 ```
 Note that you do not need to write `(quote "string")` in your code if you wish to put a string in. Simply wrapping the string in quotes will do.  
 The quote operation can be reversed using the aptly named `(unquote)`.
-## The third and the unreasonably convoluted:
+### The third and the unreasonably convoluted:
 ```lisp
 (reduce + (imap chr (list 72 101 108 108 111 32 119 111 114 108 100 46)))
 ```
@@ -84,7 +100,7 @@ Hello world.
 Now, let's look at a more common application of the custom commands: generating strings with a degree of randomness, for fun and entertainment.
 
 The simplest possible command of such nature is...
-## Magic 8-ball
+### Magic 8-ball
 
 The classic magic 8-ball included 20 responses: 
 
@@ -147,7 +163,7 @@ Here's a final, fully-featured version:
 ```
 >You don't actually need to put spaces between strings, the parser does not need them. But they do help readability of your code.
 
-## Hug command
+### Hug command
 
 So far, we've been making scripts that output some value based on internal variables, without any input. What better way to change that than writing a nice command to hug people with?
 
@@ -206,10 +222,205 @@ So, putting it all together with some pretties gives us:
 
 Now, what can be more fun than taking some regular old text and making it fancier?
 
-## Transcoding
+### Transcoding
 Also known as "translation" - this is the process of taking a string and then translating it's characters into other characters. For example, you can make your text all 𝒻𝒶𝓃𝒸𝓎 by using `(transcode "fancy text here" "script")`.
 
 Let's look at how it works in the most elite way possible - by writing a custom command that turns whatever is given to it into 1337speak.
 
 There are two inbuilt functions that can accomplish transcoding in RSLisp - `(transcode)` and `(str "translate")`. The former is much more user-friendly, but is not as powerful. The latter allows things like deleting characters and translating them to more than one character long strings, but it is a bit more involved.  
 Let's start with `(transcode)`.
+
+For 1337speak, we want to make simple transformations: i into 1, e into 3, a into 4, t into 7, b into 8 and s into 5; which can be accomplished with the following code:  
+
+```lisp
+(transcode argstring "iIeEaAtTbBsS" "113344778855")
+```
+> Note that to and from strings are the same lengths, as each symbol from the first is turned into the symbol that takes same position in the second.
+
+Easy enough - we put in both lower and uppercase letters, then put their replacements into the other string.  
+Let's see how it looks like when we use `(str)` methods.
+
+```lisp
+(str "translate" argstring (str "maketrans" "iIeEaAtTbBsS" "113344778855"))
+(str "translate" argstring (dict (zip (imap ord "iIeEaAtTbBsS") "113344778855")))
+```
+
+Not as pretty and streamlined, but it does expose the inner workings of the `(transcode)` function.  
+First, we make a translation mapping - a data structure in which the characters are mapped to the other characters, then we feed it to the translate method.
+
+### Pig Latin
+
+Pig latin is a rather simple word game, so what does it take to implement it in a custom command?  
+Answer: regular expressions!
+
+The rules of Pig latin are pretty simple - take all consonants from the beginning of the word, add them to the end, then slap an "ay" behind them. How do we achieve that?  
+Answer: regular expressions!
+
+```
+([b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z]*)([^\s]+)
+```
+Looks intimidating? Let's walk through it.
+
+First thing you need to know about regular expressions is what the `()` brackets are doing. In regexp, those are called "capture groups", and they do exactly that - capture strings inside them for future use. Our regexp has two of those, and we will use them later as `\1` and `\2`.
+
+Second thing is what the `[]` brackets are doing. Those actually represent a single character from the list inside of them. Specifically, that first one is representing all latin consonants. `b-d` stands "all characters between b and d inclusive", and could be replaced by `bcd`. The second one has a special character `^` in the beginning, which tells regexp to *invert* it, matching characters that are *not* inside the brackets. The `\s` stands for "whitespace", so that one is meant to match anything until we run out of word.
+
+But, those are each just one character. Capturing the *whole* word requires quite a bit of those, and the regexp does it by using *quantifiers*. Namely, the `*` and the `+` you see after the bracket. The asterisk means "any amount of the character/group before" and the plus means "one or more of the character/group before".
+
+So, that regexp just means "start by finding all the consonants you can find, remember them, then remember everything after them until you hit a whitespace".
+
+And now, this is how the code will look like to use it:
+
+```lisp
+(resub "([b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z]*)([^\s]+)" "\2\1ay" argstring)
+```
+>resub takes three arguments - pattern, replace string and argstring
+
+You can see us using the contents of the groups in the replace string: `\2\1` flips the text we found, and then `ay` is added to the end.
+
+### Sporkcase transformation
+
+So, what other text transformations could we do? How about a custom command that makes your text go LiKe tHiS?
+
+Well, let's do it!
+
+The algorithm seems fairly easy: go over the characters and make them upper or lower case, toggling between the two. There are a few ways to accomplish that.
+
+#### 1: `(Map)`
+
+`(map)` function can be used to go over some iterable, applying some function to each item. It happens that strings are an iterable, so we can use it.
+
+But before that, we need to learn another part of the language: making our own functions.
+
+`(lambda)` function can be used to create new functions, that can either be assigned to some name, or just passed directly to another function. So for example (lambda (x) x) would be just a function that returns exactly the same value as it gets.
+
+Another useful thing for us to know would be "how do we make new variables" and "how do we assign to them", which is handled by the `(def name value)` and `(:= name value)` functions.
+
+So then, let's have a look at what we can do with a `(map)`:
+```lisp
+(map spork argstring)
+```
+We can have some function spork going over the argstring. Okay. What should that function do?  
+We need it to remember if it was doing upper or lower case last time...
+
+Time for another new function: `(do)`! `(do)` exists to execute our code in order, without really doing anything fancy. And we need it here, because `(map)` won't be telling us where in the argstring we are. So, we will make a new variable that will simply toggle between `True` and `False`, outside the `(map)`.
+```lisp
+(do
+    (def toggle False)
+    (map (lambda (symbol) (do
+        (:= toggle (not toggle))
+        (str (if toggle "upper" "lower") symbol)
+    ))
+    argstring)
+)
+```
+> Note that you can nest expressions as much as you like, in most cases. Special cases include the `(quote)` function, which will not actually evaluate it's argument, and the first argument of `(lambda)`, which must be a list of argument names.
+
+So, let's run it aaaand... 
+```
+['p', 'E', 'n', 'G', 'u', 'I', 'n', 'O', 'f', 'D', 'o', 'O', 'm']
+```
+Not quite what we wanted. `(map)` doesn't output strings, it outputs lists. So how can we fix this?
+
+First, we could join the symbols together. `(str)` has a method for that. Second, we could make another variable to store our result and append the symbols to it instead of putting them into the list. Third, we could learn a way to use `(map)` to work on the string by index of it's letters.
+
+Here are those three implementations:
+
+```lisp
+Joining:
+(do
+    (def toggle False)
+    (str "join" ""
+        (map (lambda (symbol) (do
+            (:= toggle (not toggle))
+            (str (if toggle "upper" "lower") symbol)
+        ))
+    argstring))
+)
+
+Extra variable:
+(do
+    (def toggle False)
+    (def output "")
+    (map (lambda (symbol) (do
+        (:= toggle (not toggle))
+        (:= output (+ output (str (if toggle "upper" "lower") symbol)))
+    ))
+    argstring)
+    output
+)
+
+Index:
+(do
+    (map 
+        (lambda (index)
+            (:= argstring:index (str (if (% index 2) "lower" "upper") argstring:index))
+        )
+    (range (len argstring)))
+    argstring
+)
+```
+>Be sure to check out the Custom Command reference page to see what unfamiliar functions are doing.
+
+Note that `(do)` returns the value of the *last* argument, which is why we put `output` there.  
+And, whoops - it seems like there is some more black magic happening in that third one!
+
+In the third version, you can see us using `argstring:index` notation, as well as `(range)` and `(len)`.
+
+`argstring:index` is a way of accessing the specific character of the string, or more generally - a specific item in a list. The ability of an object to return an item when given an index is called "being subscriptable". Do note that the first item in any iterable will have an index of 0, not one.
+
+Which works great for us, because `(range)` is a special function that returns a special iterable, called a range, which is pretty much a list of numbers. We only give it the "stop" value, so it's a list of all integer numbers starting from 0 and going up to the value we give it, non inclusive.
+
+And the value we give it is `(len argstring)`, which is just the length of the argument string. That way, the `(map)` is simply going over all the indices of the string, as opposed to letters.
+
+So, we solved the problem one way. But there is another:
+
+#### 2: `(reduce)`
+
+As mentioned above in our "Hello world" script, `(reduce)` is a function similar to `(map)` - it goes over the given list and applies some function to each.  
+But, there is a difference - `(reduce)` reduces the iterable to a single value. And the function that it applies:
+
+`(map)` takes a function with one argument, the output of which is put back into the list.
+
+`(reduce)` takes a function with *two* arguments, one of which is called an "accumulator". It is called that because that is the value that `(reduce)` returns eventually, and is also the value that stores the result of the function each time, *accumulating* the operations.  
+The starting accumulator value is set either to the first item of the given iterable, or to whatever value we give it.
+
+Which means, we can get it to return a string without any extra steps! Let's apply that to our "toggle" script:
+
+```lisp
+(do
+    (def toggle False)
+    (reduce (lambda (accumulator symbol) (do
+        (:= toggle (not toggle))
+        (+ accumulator (str (if toggle "upper" "lower") symbol))
+    ))
+    argstring
+    "")
+)
+```
+
+Now, that works just as well, but we *can* do it more elegantly. But how?  
+Answer: regular expressions!
+
+A "more elegant" solution in this case would involve us removing that `(do)` and the `(def)` - and we can do that by improving the data that we give to `(reduce)`. And by improve, I mean "give it two letters at once". And for that, we will use yet another regexp function: `(refindall)`.  
+As the name suggests, this function will find all the instances of the pattern it can.
+
+Since we just want it to find two letters, in a way that lets us access first and second one, the regexp will look like this:
+```
+(.)(.?)
+```
+Very simple this time - the `.` stands for "any symbol", aside from newline. The `?` is a quantifier that means "one or no symbols", and it is there because we won't always get a string that is even length, and we still want the regexp to capture that last bit.
+
+> Calling `(refindall)` this way will return a list of lists, which will contain the capture group data. But that is not guaranteed if there is some plain text before the groups. Check the output before writing a whole script around it.
+
+Now, with that regex at our disposal, our script will look like this:
+
+```lisp
+(reduce 
+    (lambda (string letters) 
+        (+ string (+ (str "upper" letters:0)(str "lower" letters:1)))
+    )
+    (refindall "(.)(.?)" argstring)
+    ""
+)
+```
